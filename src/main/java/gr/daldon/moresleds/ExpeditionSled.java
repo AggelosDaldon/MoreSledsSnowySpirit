@@ -43,7 +43,7 @@ public final class ExpeditionSled extends SledEntity {
         int people=0, animals=0;
         for (Entity p:m_20197_()) { if(p instanceof Player) people++; else animals++; }
         if (passenger instanceof Player) return people<2;
-        return passenger instanceof Animal && animals==0 && !hasPuller();
+        return passenger instanceof Animal && passenger.m_6095_().m_204039_(net.mehvahdjukaar.snowyspirit.reg.ModTags.WOLVES) && animals==0 && !hasPuller();
     }
     @Override public LivingEntity m_6688_() {
         for (Entity e:m_20197_()) if(e instanceof Player p) return p;

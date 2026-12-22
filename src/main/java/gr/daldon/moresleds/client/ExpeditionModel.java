@@ -119,7 +119,7 @@ public final class ExpeditionModel {
     }
     private static float cross(float[] a,float[] b,float[] c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
     private static void emit(List<Face> faces,ResourceLocation tex,PoseStack pose,MultiBufferSource buffers,int light) {
-        VertexConsumer out=buffers.m_6299_(RenderType.m_110431_(tex));
+        VertexConsumer out=buffers.m_6299_(RenderType.m_110458_(tex));
         var mat=pose.m_85850_();
         for(Face f:faces) {
             float[][] p=f.points;float ax=p[1][0]-p[0][0],ay=p[1][1]-p[0][1],az=p[1][2]-p[0][2],bx=p[2][0]-p[0][0],by=p[2][1]-p[0][1],bz=p[2][2]-p[0][2];
