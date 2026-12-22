@@ -89,6 +89,7 @@ public class SledEntity extends Entity {public float cachedAdditionalY;public do
 "org.spongepowered.asm.mixin.injection.At":"import java.lang.annotation.*;@Retention(RetentionPolicy.RUNTIME) public @interface At{String value();String target() default \"\";boolean remap() default true;}",
 "org.spongepowered.asm.mixin.injection.Inject":"import java.lang.annotation.*;@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.METHOD) public @interface Inject{String[] method();At[] at();boolean remap() default true;}",
 "org.spongepowered.asm.mixin.injection.Redirect":"import java.lang.annotation.*;@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.METHOD) public @interface Redirect{String[] method();At at();boolean remap() default true;}",
+"org.spongepowered.asm.mixin.injection.ModifyArg":"import java.lang.annotation.*;@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.METHOD) public @interface ModifyArg{String[] method();At at();int index() default -1;boolean remap() default true;}",
 "org.spongepowered.asm.mixin.injection.callback.CallbackInfo":"public class CallbackInfo{}",
 }
 def run(cmd): subprocess.run(cmd,check=True)

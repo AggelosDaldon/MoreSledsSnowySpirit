@@ -5,6 +5,7 @@ Original Expedition Sled model uses existing Snowy Spirit spruce and quilt textu
 - Apply up to two colored carpets from either side (separate colors). Sneak-right-click to open the 27-slot integrated chest.
 - Night lantern uses full-bright rendering; it does not place light blocks or modify the world. Actual moving environmental illumination would require a compatible dynamic-light engine.
 - Recipe: spruce stairs / lantern / spruce stairs; spruce sled / chest / spruce sled; three spruce planks.
+- Caps the native Snowy Spirit puller stride on every sled (including animals using vanilla walk state), without imposing breed-specific poses.
 - For DTN dogs install the optional DTNxSnowySpirit addon separately.
 - Initial test build: static contracts and resource verification, not a live Minecraft integration test.
 Run `python3 build.py` with JDK 17+ (build uses Java 17 production SRG names).
