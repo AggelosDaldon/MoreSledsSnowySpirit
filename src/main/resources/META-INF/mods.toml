@@ -3,7 +3,7 @@ loaderVersion="[47,48)"
 license="All Rights Reserved"
 [[mods]]
 modId="moresleds"
-version="0.1.0"
+version="0.1.1"
 displayName="More Sleds for Snowy Spirit"
 authors="AggelosDaldon"
 description='''An independent Snowy Spirit addon featuring an expedition sled.'''

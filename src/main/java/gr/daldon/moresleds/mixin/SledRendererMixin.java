@@ -22,4 +22,9 @@ public abstract class SledRendererMixin {
                                        SledEntity sled,float yaw,float partial,PoseStack original,MultiBufferSource buffers,int originalLight){
         if(!(sled instanceof ExpeditionSled))model.m_7695_(pose,consumer,light,overlay,r,g,b,a);
     }
+    @Inject(method="renderLeash(Lnet/mehvahdjukaar/snowyspirit/common/entity/SledEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;FFFD)V",
+            at=@At("HEAD"),cancellable=true,remap=false)
+    private void moresleds$replaceRopes(SledEntity sled,float partial,PoseStack pose,MultiBufferSource buffers,float yaw,float pitch,float roll,double height,CallbackInfo ci) {
+        if(sled instanceof ExpeditionSled)ci.cancel();
+    }
 }
