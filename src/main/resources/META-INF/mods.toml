@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="All Rights Reserved"
+[[mods]]
+modId="moresleds"
+version="0.1.0"
+displayName="More Sleds for Snowy Spirit"
+authors="AggelosDaldon"
+description='''An independent Snowy Spirit addon featuring an expedition sled.'''
+[[dependencies.moresleds]]
+modId="forge"
+mandatory=true
+versionRange="[47,48)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.moresleds]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.moresleds]]
+modId="snowyspirit"
+mandatory=true
+versionRange="[1.20-3.0.12]"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.moresleds]]
+modId="moonlight"
+mandatory=true
+versionRange="[1.20-2.0,)"
+ordering="AFTER"
+side="BOTH"
