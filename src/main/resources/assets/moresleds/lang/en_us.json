@@ -1,1 +1,7 @@
-{"item.moresleds.expedition_sled":"Expedition Sled","entity.moresleds.expedition_sled":"Expedition Sled","container.moresleds.expedition":"Expedition Storage"}
+{
+  "item.moresleds.expedition_sled": "Nordic Cargo Sled",
+  "item.moresleds.nordic_passenger_sled": "Nordic Passenger Sled",
+  "entity.moresleds.expedition_sled": "Nordic Cargo Sled",
+  "entity.moresleds.nordic_passenger_sled": "Nordic Passenger Sled",
+  "container.moresleds.expedition": "Nordic Sled Storage"
+}

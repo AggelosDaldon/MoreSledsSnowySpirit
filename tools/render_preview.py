@@ -1,72 +1,64 @@
-"""Offline geometry-only illustration and original item sprite. No upstream
-texture/model pixels are embedded; material colors are illustrative."""
+"""Render the actual baked quad mesh/atlas, no external art."""
+import struct
 from pathlib import Path
-import json, math
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
-root=Path(__file__).resolve().parents[1]
-mesh=json.loads((root/'build/mesh.json').read_text())
-colors={'BODY':(119,82,43),'TRIM':(84,58,35),'METAL':(43,45,48),'CRATES':(171,113,60),'HARDWARE':(201,150,71),'COVER':(197,195,171),'LEFT':(153,48,42),'RIGHT':(153,48,42),'LAMP':(232,154,53),'LAMP_METAL':(48,52,59)}
-def box(x,y,z,dx,dy,dz,material):
- v=[[x+(1 if i&1 else -1)*dx/2,y+(1 if i&2 else -1)*dy/2,z+(1 if i&4 else -1)*dz/2] for i in range(8)]
- for f in [[0,4,6,2],[1,3,7,5],[0,1,5,4],[2,6,7,3],[0,2,3,1],[4,5,7,6]]:mesh.append({'material':material,'points':[v[i] for i in f],'shade':1})
-# Approximate lantern only for preview; the actual mod renders the vanilla hanging block.
-box(-8.25,17.4,13.8,5.8,6.6,5.8,'LAMP')
-box(-8.25,14.05,13.8,6.25,1.3,6.25,'LAMP_METAL')
-box(-8.25,20.8,13.8,6.25,1.3,6.25,'LAMP_METAL')
-box(-8.25,22.0,13.8,2.1,1.1,2.1,'LAMP_METAL')
-box(-8.25,22.95,13.8,.7,1.3,1.4,'LAMP_METAL')
-def render(size,angle,blankets=True):
- view=np.array([math.cos(angle),.64,math.sin(angle)]);view/=np.linalg.norm(view)
- right=np.cross(view,[0,1,0]);right/=np.linalg.norm(right);up=np.cross(right,view);up/=np.linalg.norm(up)
- selected=[q for q in mesh if blankets or q['material'] not in ('LEFT','RIGHT')]
- allp=np.array([p for q in selected for p in q['points']]);xx=allp@right; yy=allp@up
- scale=(size*.86)/max(xx.max()-xx.min(),yy.max()-yy.min())
- center=[(xx.max()+xx.min())/2,(yy.max()+yy.min())/2]
- frame=np.zeros((size,size,4),np.uint8); depth=np.full((size,size),-np.inf)
- for face in selected:
-  p=np.array(face['points']); n=np.cross(p[1]-p[0],p[3]-p[0]);l=np.linalg.norm(n)
-  if l<1e-8:continue
-  n/=l
-  if n@view<=0:continue
-  image=np.column_stack(((p@right-center[0])*scale+size/2, -(p@up-center[1])*scale+size/2,p@view))
-  base=np.array(colors[face['material']])*face['shade']*(.66+.34*max(0,n@np.array([.32,.82,.46])))
-  for ids in ((0,1,2),(0,2,3)):
-   a,b,c=image[list(ids)];av,bv,cv=p[list(ids)]
-   xmin=max(0,int(np.floor(min(a[0],b[0],c[0]))));xmax=min(size-1,int(np.ceil(max(a[0],b[0],c[0]))))
-   ymin=max(0,int(np.floor(min(a[1],b[1],c[1]))));ymax=min(size-1,int(np.ceil(max(a[1],b[1],c[1]))))
-   if xmax<xmin or ymax<ymin:continue
-   yy,xx=np.mgrid[ymin:ymax+1,xmin:xmax+1];x=xx+.5;y=yy+.5
-   den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1])
-   if abs(den)<1e-9:continue
-   u=((b[1]-c[1])*(x-c[0])+(c[0]-b[0])*(y-c[1]))/den
-   v=((c[1]-a[1])*(x-c[0])+(a[0]-c[0])*(y-c[1]))/den;w=1-u-v
-   z=u*a[2]+v*b[2]+w*c[2];valid=(u>=-1e-6)&(v>=-1e-6)&(w>=-1e-6)&(z>depth[yy,xx])
-   if not valid.any():continue
-   pos=np.floor(u[...,None]*av+v[...,None]*bv+w[...,None]*cv).astype(int)
-   px,py,pz=[pos[...,i] for i in range(3)]
-   mat=face['material']
-   var=((px*13+py*23+pz*7)%7-3)*1.5
-   if mat in ('BODY','TRIM','CRATES'):var+=((py+px//4)%4==0)*-10+((py+px//4)%4==1)*3
-   elif mat in ('LEFT','RIGHT','COVER'):var+=((px+pz)%4==0)*-6
-   pix=np.clip(base[None,None,:]+var[...,None],0,255).astype(np.uint8)
-   frame[yy[valid],xx[valid],:3]=pix[valid];frame[yy[valid],xx[valid],3]=255;depth[yy[valid],xx[valid]]=z[valid]
- return Image.fromarray(frame)
-# Pixel sprite, each pixel sampled directly rather than blurry resampling.
-icon=render(32,.82,False)
-# Add a single dark silhouette border only where there is room.
-arr=np.array(icon);a=arr[:,:,3]>0;outline=np.zeros_like(a)
-for dy,dx in ((1,0),(-1,0),(0,1),(0,-1)):outline|=np.roll(a,(dy,dx),(0,1))
-arr[outline&~a]=[49,36,23,255]
-icon=Image.fromarray(arr);icon.save(root/'src/main/resources/assets/moresleds/textures/item/expedition_sled.png')
-# Large two-angle preview of the same compiled geometry.
-canvas=Image.new('RGB',(1260,690),(223,232,238));d=ImageDraw.Draw(canvas)
-font='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
-bold='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-def F(size,b=False):return ImageFont.truetype(bold if b else font,size)
-d.text((36,25),'EXPEDITION SLED',fill=(36,45,51),font=F(29,True))
-d.text((37,67),'Geometry preview • revised long chassis / dual cargo / hanging lantern',fill=(71,84,93),font=F(17))
-for i,(angle,label) in enumerate(((.70,'FRONT / TWO SEATS'),(-.76,'REAR / DOUBLE STORAGE'))):
- im=render(580,angle,True);canvas.paste(im,(i*620+20,77),im)
- d.text((i*620+38,643),label,fill=(60,71,79),font=F(18,True))
-canvas.save(root/'build/Expedition_Sled_0.1.1_Preview.png')
+ROOT=Path(__file__).resolve().parents[1]
+ASSET=ROOT/'src/main/resources/assets/moresleds'
+def render(name,size=620,view=(.78,.59,1),blankets=True,opened=False):
+    data=(ASSET/'models/entity'/f'{name}.bin').read_bytes()
+    atlas=np.array(Image.open(ASSET/'textures/entity'/f'{name}.png').convert('RGBA'))
+    H,W=atlas.shape[:2]; faces=[]
+    camera=np.array(view,float);camera/=np.linalg.norm(camera)
+    right=np.cross([0,1,0],camera);right/=np.linalg.norm(right)
+    up=np.cross(camera,right)
+    for i in range(8,len(data),93):
+        g,*v=struct.unpack_from('>B23f',data,i)
+        if g in (1,2) and not blankets:continue
+        n=np.array(v[:3]);p=np.array(v[3:]).reshape(4,5)
+        if g==3 and opened:
+            angle=np.deg2rad(65);c,s=np.cos(angle),np.sin(angle)
+            M=np.array([[1,0,0],[0,c,-s],[0,s,c]])
+            center=np.array([0,.8125,-.28125]);p[:,:3]=(p[:,:3]-center)@M.T+center;n=M@n
+        if n@camera<=0:continue
+        xyz=p[:,:3];proj=np.column_stack([xyz@right,-xyz@up,xyz@camera]);faces.append((g,n,proj,p[:,3:]))
+    allpts=np.concatenate([f[2] for f in faces]);lo=allpts[:,:2].min(0);hi=allpts[:,:2].max(0)
+    scale=(size*.86)/max(hi-lo);offset=(size-(hi-lo)*scale)/2-lo*scale
+    rgba=np.zeros((size,size,4),np.uint8);depth=np.full((size,size),-np.inf)
+    for g,n,proj,uv in faces:
+        proj=proj.copy();proj[:,:2]=proj[:,:2]*scale+offset
+        for ids in ((0,1,2),(0,2,3)):
+            tri=proj[list(ids)];t=uv[list(ids)];a,b,c=tri[:,:2]
+            l=np.maximum(0,np.floor(tri[:,:2].min(0)).astype(int));h=np.minimum(size-1,np.ceil(tri[:,:2].max(0)).astype(int))
+            if np.any(h<l):continue
+            X,Y=np.meshgrid(np.arange(l[0],h[0]+1)+.5,np.arange(l[1],h[1]+1)+.5)
+            v0=b-a;v1=c-a;den=v0[0]*v1[1]-v0[1]*v1[0]
+            if abs(den)<1e-8:continue
+            u=((X-a[0])*v1[1]-(Y-a[1])*v1[0])/den;v=(v0[0]*(Y-a[1])-v0[1]*(X-a[0]))/den
+            z=(1-u-v)*tri[0,2]+u*tri[1,2]+v*tri[2,2]
+            U=(1-u-v)*t[0,0]+u*t[1,0]+v*t[2,0];V=(1-u-v)*t[0,1]+u*t[1,1]+v*t[2,1]
+            pix=atlas[np.clip((V*H).astype(int),0,H-1),np.clip((U*W).astype(int),0,W-1)].copy()
+            light=.72+.28*max(0,n@np.array([.35,.86,.37]))
+            tint=np.array([.51,.27,.25] if g==1 else [.40,.58,.41] if g==2 else [1,1,1])
+            pix[:,:,:3]=(pix[:,:,:3]*light*tint).clip(0,255).astype(np.uint8)
+            ds=depth[l[1]:h[1]+1,l[0]:h[0]+1];rs=rgba[l[1]:h[1]+1,l[0]:h[0]+1]
+            mask=(u>=-1e-5)&(v>=-1e-5)&(u+v<=1.00001)&(z>ds)&(pix[:,:,3]>127)
+            ds[mask]=z[mask];rs[mask]=pix[mask]
+    return Image.fromarray(rgba)
+def main():
+    out=ROOT/'build';out.mkdir(exist_ok=True)
+    names=['nordic_passenger','nordic_cargo']
+    for name,item in zip(names,['nordic_passenger_sled','expedition_sled']):
+        im=render(name,128,view=(.85,.85,1),blankets=False)
+        # Largest readable sprite, retaining model pixel character.
+        im=im.crop(im.getbbox());im.thumbnail((29,29),Image.Resampling.NEAREST)
+        icon=Image.new('RGBA',(32,32));icon.alpha_composite(im,((32-im.width)//2,(32-im.height)//2))
+        icon.save(ASSET/'textures/item'/f'{item}.png')
+    canvas=Image.new('RGB',(1400,760),'#e2e8eb');draw=ImageDraw.Draw(canvas)
+    font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',26)
+    small=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',19)
+    for i,name in enumerate(names):
+        im=render(name,680,view=(.86,.70,1.0));canvas.paste(im,(i*700,0),im);draw.text((i*700+350,665),['NORDIC PASSENGER SLED','NORDIC CARGO SLED'][i],font=font,fill='#23303a',anchor='mm');draw.text((i*700+350,705),['Two tandem seats','Two side-by-side seats · 54 slots'][i],font=small,fill='#495761',anchor='mm')
+    canvas.save(out/'Nordic_Sleds_0.2.0_Preview.png')
+    render('nordic_cargo',640,view=(.75,.65,-1),opened=True).save(out/'Nordic_Cargo_Open.png')
+if __name__=='__main__':main()

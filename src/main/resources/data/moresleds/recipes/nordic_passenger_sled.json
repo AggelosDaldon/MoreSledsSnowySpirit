@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WLW",
+    "SPS",
+    "PPP"
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:spruce_stairs"
+    },
+    "L": {
+      "item": "minecraft:lantern"
+    },
+    "S": {
+      "item": "snowyspirit:sled_spruce"
+    },
+    "P": {
+      "item": "minecraft:spruce_planks"
+    }
+  },
+  "result": {
+    "item": "moresleds:nordic_passenger_sled"
+  }
+}

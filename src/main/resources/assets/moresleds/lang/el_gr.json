@@ -1,1 +1,7 @@
-{"item.moresleds.expedition_sled":"Έλκηθρο Αποστολής","entity.moresleds.expedition_sled":"Έλκηθρο Αποστολής","container.moresleds.expedition":"Αποθήκη Ελκήθρου"}
+{
+  "item.moresleds.expedition_sled": "Σκανδιναβικό Έλκηθρο με Αποθήκη",
+  "item.moresleds.nordic_passenger_sled": "Σκανδιναβικό Επιβατικό Έλκηθρο",
+  "entity.moresleds.expedition_sled": "Σκανδιναβικό Έλκηθρο με Αποθήκη",
+  "entity.moresleds.nordic_passenger_sled": "Σκανδιναβικό Επιβατικό Έλκηθρο",
+  "container.moresleds.expedition": "Αποθήκη Ελκήθρου"
+}

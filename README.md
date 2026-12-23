@@ -1,18 +1,21 @@
 # More Sleds for Snowy Spirit
-Forge 1.20.1, Snowy Spirit 1.20-3.0.12 and its Moonlight dependency. DTN is not required.
-Original Expedition Sled model uses existing Snowy Spirit spruce and quilt textures by resource location, distinct vanilla block textures, and the actual hanging vanilla lantern model. No upstream assets are redistributed.
-- Place the crafted Expedition Sled on clear terrain. Right-click as usual to board or attach a leashed compatible puller. Lead a second compatible owned dog and right-click again to hitch it; two players and two pullers can ride together. Driver is on the left.
-- Apply up to two colored carpets from either side (separate colors). Sneak-right-click to open the 54-slot integrated chest.
-- Night lantern uses full-bright rendering; it does not place light blocks or modify the world. Actual moving environmental illumination would require a compatible dynamic-light engine.
-- Recipe: spruce stairs / lantern / spruce stairs; spruce sled / chest / spruce sled; spruce planks with a second chest in the middle.
-- Caps the native Snowy Spirit puller stride on every sled (including animals using vanilla walk state), without imposing breed-specific poses.
-- For DTN dogs install the optional DTNxSnowySpirit addon separately.
-- Test build: static contracts and resource verification, not a live Minecraft integration test.
-Run `python3 build.py` with JDK 17+ (build uses Java 17 production SRG names).
 
-## 0.1.1
-- Longer, lower body; black metal runners and struts, distinct tiling wood/metal/fabric materials, two finished rear chests under a canvas roof, suspended lantern, and original inventory sprite.
-- 54-slot storage (old 27 slots preserved), lower seat positions, reduced downhill visual pitch (34% of native; uphill unchanged).
-- Two pullers in parallel lanes, with separate ropes and capped uphill acceleration assist (up to 42%, only forward drive). The primary remains Snowy Spirit’s native puller for collision/slope calculations.
-- Visual geometry preview: run `python3 build.py --mesh` then `python3 tools/render_preview.py` (Pillow + NumPy). Preview colors are illustrative, not a game screenshot.
-- Verify both pullers across uneven slopes and with multiplayer/server reload in-game; no Forge runtime was available here.
+Forge 1.20.1, Snowy Spirit 1.20-3.0.12 and Moonlight. DTN is not required.
+
+## Nordic sleds (0.2.0)
+Two original Blockbench models with their own UV atlases replace the Expedition design:
+- **Nordic Passenger Sled:** two tandem seats, front driver and rear passenger.
+- **Nordic Cargo Sled:** two side-by-side seats, driver on the left, and a 54-slot integrated rear trunk with opening lid.
+- Both have two independently colored carpet blankets, hanging lanterns that appear lit at night, two puller lanes and separate reins. Apply carpet to a seat; sneak-right-click with shears to remove its blanket.
+- Hitch a compatible leashed dog as usual; with a second compatible owned dog on a lead, click again to hitch it. Two pullers retain the uphill acceleration assist. The native puller cadence fix applies to all Snowy Spirit sleds.
+- Sneak-right-click the Cargo Sled to open the trunk.
+- The night lantern is emissive in the render; it does not place light blocks or illuminate nearby terrain on its own.
+- The old Expedition registry ID and cargo/blanket NBT are retained for the Nordic Cargo Sled to preserve existing worlds. Back up saves before upgrading.
+
+Recipes:
+- Passenger: spruce stairs / lantern / spruce stairs; spruce sled / spruce planks / spruce sled; three spruce planks.
+- Cargo: spruce stairs / lantern / spruce stairs; spruce sled / chest / spruce sled; spruce planks / chest / spruce planks.
+
+Run `python3 build.py` with JDK 17+ (production SRG signatures). The original supplied model assets are baked with `tools/import_nordic.py`; see its help docstring. `python3 tools/render_preview.py` (Pillow + NumPy) generates inventory sprites and visual previews using the actual baked geometry and atlases.
+
+Build and resources are statically checked. Live Forge multiplayer and animation behavior still require in-game testing.

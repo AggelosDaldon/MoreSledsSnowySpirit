@@ -10,13 +10,14 @@ import net.minecraft.world.phys.HitResult;
 import net.mehvahdjukaar.moonlight.api.set.wood.WoodTypeRegistry;
 
 public final class ExpeditionItem extends Item {
-    public ExpeditionItem(Properties properties) { super(properties); }
+    private final boolean cargo;
+    public ExpeditionItem(Properties properties,boolean cargo) { super(properties); this.cargo=cargo; }
     @Override public InteractionResultHolder<ItemStack> m_7203_(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.m_21120_(hand);
         var hit = m_41435_(level, player, ClipContext.Fluid.NONE);
         if (hit.m_6662_() != HitResult.Type.BLOCK) return InteractionResultHolder.m_19098_(stack);
         var at = hit.m_82450_();
-        ExpeditionSled sled = new ExpeditionSled(MoreSleds.EXPEDITION.get(), level);
+        ExpeditionSled sled = new ExpeditionSled((cargo?MoreSleds.EXPEDITION:MoreSleds.PASSENGER).get(), level);
         sled.m_6034_(at.f_82479_, at.f_82480_, at.f_82481_);
         sled.m_146922_(player.m_146908_());
         sled.setWoodType(WoodTypeRegistry.fromNBT("minecraft:spruce"));

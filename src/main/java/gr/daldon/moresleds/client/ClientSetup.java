@@ -10,5 +10,6 @@ import net.minecraftforge.fml.common.Mod;
 public final class ClientSetup {
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(MoreSleds.EXPEDITION.get(), SledEntityRenderer::new);
+        e.registerEntityRenderer(MoreSleds.PASSENGER.get(), SledEntityRenderer::new);
     }
 }

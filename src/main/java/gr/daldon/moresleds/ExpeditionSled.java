@@ -27,19 +27,37 @@ public final class ExpeditionSled extends SledEntity {
     // -1 is bare wood; colors are independently synchronized and persisted.
     private static final EntityDataAccessor<Integer> LEFT = SynchedEntityData.m_135353_(ExpeditionSled.class, EntityDataSerializers.f_135028_);
     private static final EntityDataAccessor<Integer> RIGHT = SynchedEntityData.m_135353_(ExpeditionSled.class, EntityDataSerializers.f_135028_);
+    private static final EntityDataAccessor<Integer> OPEN = SynchedEntityData.m_135353_(ExpeditionSled.class, EntityDataSerializers.f_135028_);
+    private final java.util.Set<java.util.UUID> viewers = new java.util.HashSet<>();
+    private float lid, prevLid;
+    public boolean hasCargo() { return m_6095_()==MoreSleds.EXPEDITION.get(); }
+    @Override public void m_8119_() {
+        super.m_8119_();
+        if(m_9236_().f_46443_) {
+            prevLid=lid;
+            lid=Math.max(0,Math.min(1,lid+(f_19804_.m_135370_(OPEN)==1?.12f:-.12f)));
+        }
+    }
+    public float lidProgress(float partial) { return prevLid+(lid-prevLid)*partial; }
     private final SimpleContainer cargo = new SimpleContainer(54) {
         @Override public boolean m_6542_(Player player) {
-            return !ExpeditionSled.this.m_213877_() && player.m_20280_(ExpeditionSled.this) < 64;
+            return hasCargo() && !ExpeditionSled.this.m_213877_() && player.m_20280_(ExpeditionSled.this) < 64;
+        }
+        @Override public void m_5856_(Player p) {
+            if(!m_9236_().f_46443_) { viewers.add(p.m_20148_()); f_19804_.m_135381_(OPEN,1); }
+        }
+        @Override public void m_5785_(Player p) {
+            if(!m_9236_().f_46443_) { viewers.remove(p.m_20148_()); f_19804_.m_135381_(OPEN,viewers.isEmpty()?0:1); }
         }
     };
     public ExpeditionSled(EntityType<? extends ExpeditionSled> type, Level level) { super(type, level); }
     @Override protected void m_8097_() {
-        super.m_8097_(); f_19804_.m_135372_(LEFT,-1); f_19804_.m_135372_(RIGHT,-1);
+        super.m_8097_(); f_19804_.m_135372_(LEFT,-1); f_19804_.m_135372_(RIGHT,-1); f_19804_.m_135372_(OPEN,0);
     }
     private static int valid(int id) { return id >= 0 && id < 16 ? id : -1; }
     public int blanket(int seat) { return f_19804_.m_135370_(seat==0?LEFT:RIGHT); }
     private void blanket(int seat,int color) { f_19804_.m_135381_(seat==0?LEFT:RIGHT,valid(color)); }
-    @Override public Item getSledItem() { return MoreSleds.EXPEDITION_ITEM.get(); }
+    @Override public Item getSledItem() { return (hasCargo()?MoreSleds.EXPEDITION_ITEM:MoreSleds.PASSENGER_ITEM).get(); }
     @Override public ContainerHolderEntity tryAddingChest(ItemStack stack) { return null; } // integrated chest, no duplicate holder
     @Override protected boolean m_7310_(Entity passenger) {
         if (m_204029_(FluidTags.f_13131_)) return false;
@@ -109,7 +127,7 @@ public final class ExpeditionSled extends SledEntity {
         return pullerCount()==2 && projectedPos!=null && projectedPos.f_82480_>.08
             ? 1+Math.min(.42,projectedPos.f_82480_*.65) : 1;
     }
-    @Override public double m_6048_(){return .58+getAdditionalY();}
+    @Override public double m_6048_(){return .62+getAdditionalY();}
     @Override protected void m_19956_(Entity passenger, Entity.MoveFunction move) {
         if(!m_20363_(passenger)) return;
         float heading=(float)Math.toRadians(-m_146908_());
@@ -136,15 +154,17 @@ public final class ExpeditionSled extends SledEntity {
         int index=0;
         for(Entity e:m_20197_()) {if(e==passenger)break;if(e instanceof Player)index++;}
         double pitch=Math.toRadians(m_5686_(1));
-        double y=.58+(blanket(index)>=0?.035:0),z=.02;
-        Vec3 offset=new Vec3(index==0?.46:-.46,y*Math.cos(pitch)-z*Math.sin(pitch),y*Math.sin(pitch)+z*Math.cos(pitch)).m_82524_(heading);
+        double y=.62+(blanket(index)>=0?.035:0),z=hasCargo()?.25:(index==0?.21875:-.8125);
+        double x=hasCargo()?(index==0?.4375:-.4375):0;
+        Vec3 offset=new Vec3(x,y*Math.cos(pitch)-z*Math.sin(pitch),y*Math.sin(pitch)+z*Math.cos(pitch)).m_82524_(heading);
         move.m_20372_(passenger,m_20185_()+offset.f_82479_,m_20186_()+getAdditionalY()+offset.f_82480_+passenger.m_6049_(),m_20189_()+offset.f_82481_);
         clampRotation(passenger);
     }
     private int nearestSeat(Player player) {
         double dyaw=Math.toRadians(m_146908_());
         double localX=(player.m_20185_()-m_20185_())*Math.cos(dyaw)+(player.m_20189_()-m_20189_())*Math.sin(dyaw);
-        return localX>=0?0:1;
+        double localZ=-(player.m_20185_()-m_20185_())*Math.sin(dyaw)+(player.m_20189_()-m_20189_())*Math.cos(dyaw);
+        return hasCargo()?(localX>=0?0:1):(localZ>=-.296875?0:1);
     }
     @Override public InteractionResult m_6096_(Player player,InteractionHand hand) {
         ItemStack held=player.m_21120_(hand);
@@ -158,8 +178,14 @@ public final class ExpeditionSled extends SledEntity {
             if(!level.f_46443_) { blanket(seat,color.m_41060_()); if(!player.m_150110_().f_35937_) held.m_41774_(1); }
             return InteractionResult.m_19078_(level.f_46443_);
         }
+        if(player.m_6144_() && held.m_41720_()==ForgeRegistries.ITEMS.getValue(new ResourceLocation("minecraft","shears"))) {
+            int seat=nearestSeat(player);
+            if(blanket(seat)<0) return InteractionResult.PASS;
+            if(!level.f_46443_) { dropBlanket(seat); }
+            return InteractionResult.m_19078_(level.f_46443_);
+        }
         // Sneak-use opens the integrated 54-slot storage; use without sneak hitches or boards.
-        if(player.m_6144_()) {
+        if(hasCargo() && player.m_6144_()) {
             if(!level.f_46443_) player.m_5893_(new SimpleMenuProvider((id,inv,p)->ChestMenu.m_39246_(id,inv,cargo),Component.m_237115_("container.moresleds.expedition")));
             return InteractionResult.m_19078_(level.f_46443_);
         }
@@ -177,6 +203,7 @@ public final class ExpeditionSled extends SledEntity {
     @Override protected void m_7380_(CompoundTag nbt) {
         super.m_7380_(nbt);
         nbt.m_128405_("BlanketLeft",blanket(0)); nbt.m_128405_("BlanketRight",blanket(1));
+        if(!hasCargo()) return;
         CompoundTag inventory=new CompoundTag();
         for(int i=0;i<54;i++) if(!cargo.m_8020_(i).m_41619_()) inventory.m_128365_("Slot"+i,cargo.m_8020_(i).m_41739_(new CompoundTag()));
         nbt.m_128365_("ExpeditionCargo",inventory);
@@ -185,19 +212,21 @@ public final class ExpeditionSled extends SledEntity {
         super.m_7378_(nbt);
         blanket(0,nbt.m_128425_("BlanketLeft",99)?nbt.m_128451_("BlanketLeft"):-1);
         blanket(1,nbt.m_128425_("BlanketRight",99)?nbt.m_128451_("BlanketRight"):-1);
+        if(!hasCargo()) return;
         CompoundTag inv=nbt.m_128469_("ExpeditionCargo");
         for(int i=0;i<54;i++) cargo.m_6836_(i,inv.m_128425_("Slot"+i,10)?ItemStack.m_41712_(inv.m_128469_("Slot"+i)):ItemStack.f_41583_);
     }
     @Override public void m_142687_(Entity.RemovalReason reason) {
         if(!m_9236_().f_46443_ && reason.m_146965_() && !m_213877_() && m_9236_().m_46469_().m_46207_(GameRules.f_46137_)) {
-            Containers.m_18998_(m_9236_(),this,cargo);
-            for(int i=0;i<2;i++) if(blanket(i)>=0) {
-                Item carpet=ForgeRegistries.ITEMS.getValue(new ResourceLocation("minecraft",DyeColor.m_41053_(blanket(i)).m_41065_()+"_carpet"));
-                if(carpet!=null)m_19983_(new ItemStack(carpet));
-                blanket(i,-1);
-            }
+            if(hasCargo()) Containers.m_18998_(m_9236_(),this,cargo);
+            for(int i=0;i<2;i++) if(blanket(i)>=0) dropBlanket(i);
         }
         super.m_142687_(reason);
+    }
+    private void dropBlanket(int seat) {
+        Item carpet=ForgeRegistries.ITEMS.getValue(new ResourceLocation("minecraft",DyeColor.m_41053_(blanket(seat)).m_41065_()+"_carpet"));
+        if(carpet!=null)m_19983_(new ItemStack(carpet));
+        blanket(seat,-1);
     }
     public boolean lanternOn() { long time=Math.floorMod(m_9236_().m_46468_(),24000L); return time>=12500 && time<23500; }
 }
